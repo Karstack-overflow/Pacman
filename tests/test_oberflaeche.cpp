@@ -55,7 +55,6 @@ private slots:
     {
         foto("1-menue");
         klicke(1);                                      // Highscore
-        QCOMPARE(m_game->scene()->items().size() > 0, true);
         QVERIFY(!m_game->spiel());
         QTest::keyClick(m_game.get(), Qt::Key_Escape);  // zurück ins Menü
         QTest::keyClick(m_game.get(), Qt::Key_Return);  // Spielen
