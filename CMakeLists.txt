@@ -53,6 +53,7 @@ endif()
 
 qt_add_executable(Pacman WIN32 Pacman/main.cpp)
 target_link_libraries(Pacman PRIVATE pacman_oberflaeche)
+qt_import_plugins(Pacman EXCLUDE_BY_TYPE imageformats iconengines)    # nur beim statischen Qt von Belang
 if(WIN32)
     enable_language(RC)
     target_sources(Pacman PRIVATE Pacman/Pacman.rc)

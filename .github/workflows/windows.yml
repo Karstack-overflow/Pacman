@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   exe:
     name: ${{ matrix.architektur }}
@@ -29,7 +33,8 @@ jobs:
           update: true
           pacboy: >-
             cc:p cmake:p ninja:p qt6-static:p
-            double-conversion:p freetype:p glib2:p graphite2:p harfbuzz:p libjpeg-turbo:p libpng:p md4c:p
+            double-conversion:p freetype:p glib2:p graphite2:p harfbuzz:p libjpeg-turbo:p libpng:p libtiff:p
+            libwebp:p md4c:p
 
       # Qt und Laufzeit werden fest eingebaut, dadurch ist Pacman.exe eine einzelne Datei ohne DLLs
       - name: Bauen
