@@ -102,20 +102,16 @@ jobs:
           name: Bilder-${{ matrix.architektur }}
           path: bilder
 
-  # Ein Tag wie v1.0.0 veröffentlicht die gerade getesteten EXE-Dateien
+  # Ein Tag wie v1.0.0 veröffentlicht die gerade getesteten EXE-Dateien, sonst wird nur zusammengestellt
   release:
     needs: exe
-    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v5
 
-      - name: Release anlegen
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+      - name: Zusammenstellen
         run: |
           mv Pacman-Windows-ARM64/Pacman.exe Pacman-ARM64.exe
           mv Pacman-Windows-x64/Pacman.exe Pacman-x64.exe
@@ -132,5 +128,16 @@ jobs:
 
           Die EXE-Dateien enthalten [Qt](https://www.qt.io) unter der LGPL v3 und weitere freie Bibliotheken, gebaut aus den Paketen von [MSYS2](https://packages.msys2.org/base/mingw-w64-qt6-static). Die Lizenztexte stehen in `Lizenzen.zip`.
           ENDE
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Pacman ${GITHUB_REF_NAME#v}" --notes-file text.md \
-            Pacman-ARM64.exe Pacman-x64.exe Lizenzen.zip
+          ls -l Pacman-*.exe Lizenzen.zip
+
+      - name: Veröffentlichen
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # Wurde der Tag über die Release-Seite angelegt, gibt es das Release schon
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --notes ""
+          gh release upload "$TAG" --clobber Pacman-ARM64.exe Pacman-x64.exe Lizenzen.zip
+          gh release edit "$TAG" --title "Pacman ${TAG#v}" --notes-file text.md
