@@ -48,7 +48,12 @@ jobs:
         shell: msys2 {0}
         run: |
           llvm-objdump -p build/Pacman.exe | sed -n 's/.*DLL Name: //p' | sort -fu | tee dlls.txt
-          ! while read -r dll; do ls "$MINGW_PREFIX/bin/$dll" 2>/dev/null; done < dlls.txt | grep .
+          while read -r dll; do
+            if [ -e "$MINGW_PREFIX/bin/$dll" ]; then
+              echo "::error::Pacman.exe braucht $dll"
+              exit 1
+            fi
+          done < dlls.txt
 
       - name: Testen
         shell: msys2 {0}
@@ -68,6 +73,20 @@ jobs:
           if ($spiel.HasExited) { throw "Pacman.exe hat sich beendet, Code $($spiel.ExitCode)" }
           "Fenster: '$($spiel.MainWindowTitle)', Größe der EXE: $([math]::Round((Get-Item ausgabe/Pacman.exe).Length / 1MB, 1)) MB"
           if ($spiel.MainWindowTitle -ne 'Pacman') { throw 'Das Fenster ist nicht erschienen' }
+          # TEMP
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $b = New-Object System.Drawing.Bitmap $r.Width, $r.Height
+          [System.Drawing.Graphics]::FromImage($b).CopyFromScreen($r.Location, [System.Drawing.Point]::Empty, $r.Size)
+          $b.Save("$PWD/bilder/exe.png")
+          foreach ($n in 'exe', '1-menue', '3-spiel', '4-gameover') {
+            $q = [System.Drawing.Image]::FromFile("$PWD/bilder/$n.png")
+            $k = New-Object System.Drawing.Bitmap $q, 800, ([int](800 * $q.Height / $q.Width))
+            $m = New-Object System.IO.MemoryStream
+            $k.Save($m, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+            "BILD $n " + [Convert]::ToBase64String($m.ToArray())
+          }
+          # TEMP ENDE
           Stop-Process $spiel
 
       - uses: actions/upload-artifact@v5

@@ -12,6 +12,7 @@ endif()
 option(PACMAN_STATISCH "Alles in eine einzige EXE einbauen (MinGW mit statischem Qt)" OFF)
 if(PACMAN_STATISCH)
     set(CMAKE_FIND_LIBRARY_SUFFIXES .a)     # sonst werden die Importbibliotheken der DLLs gefunden
+    set(CMAKE_DISABLE_FIND_PACKAGE_harfbuzz ON)     # dessen CMake-Konfiguration kennt nur die DLL
     add_link_options(-static -s)
     # Was die statischen Bibliotheken von Qt ihrerseits brauchen
     string(APPEND CMAKE_CXX_STANDARD_LIBRARIES
