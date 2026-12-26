@@ -44,6 +44,12 @@ jobs:
             -DPACMAN_STATISCH=ON -DCMAKE_PREFIX_PATH="$MINGW_PREFIX/qt6-static"
           cmake --build build -- -k 0
 
+      - name: Nur DLLs von Windows erlaubt
+        shell: msys2 {0}
+        run: |
+          llvm-objdump -p build/Pacman.exe | sed -n 's/.*DLL Name: //p' | sort -fu | tee dlls.txt
+          ! while read -r dll; do ls "$MINGW_PREFIX/bin/$dll" 2>/dev/null; done < dlls.txt | grep .
+
       - name: Testen
         shell: msys2 {0}
         run: |
