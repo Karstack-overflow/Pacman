@@ -4,14 +4,13 @@ Ein Pacman-Spiel in C++ mit Qt 6: drei Labyrinthe, vier Geister mit eigenem Char
 
 ## Spielen unter Windows (ARM64 und x64)
 
-Unter [Actions](https://github.com/Karstack-overflow/Pacman/actions/workflows/windows.yml) den neuesten grünen Lauf
-öffnen und unten bei *Artifacts* die passende Datei laden (dafür muss man bei GitHub angemeldet sein):
+- [Pacman-ARM64.exe](https://github.com/Karstack-overflow/Pacman/releases/latest/download/Pacman-ARM64.exe)
+  für ARM-Geräte (Snapdragon, Surface Pro X, Windows in einer VM auf Apple-Rechnern)
+- [Pacman-x64.exe](https://github.com/Karstack-overflow/Pacman/releases/latest/download/Pacman-x64.exe)
+  für Intel und AMD
 
-- `Pacman-Windows-ARM64` für ARM-Geräte (Snapdragon, Surface Pro X, Windows in einer VM auf Apple-Rechnern)
-- `Pacman-Windows-x64` für Intel und AMD
-
-Zip entpacken und `Pacman.exe` starten. Installieren muss man nichts. Die Datei ist nicht signiert, deshalb warnt Windows
-beim ersten Start: *Weitere Informationen* → *Trotzdem ausführen*.
+Herunterladen und starten, installieren muss man nichts. Die Dateien sind nicht signiert, deshalb warnt Windows beim
+ersten Start: *Weitere Informationen* → *Trotzdem ausführen*.
 
 ## Steuerung
 
@@ -62,6 +61,9 @@ ctest --test-dir build --output-on-failure
 
 Ton gibt es nur unter Windows.
 
+Bei jedem Push baut und testet [GitHub Actions](https://github.com/Karstack-overflow/Pacman/actions/workflows/windows.yml)
+die EXE-Dateien. Ein Tag wie `v1.0.1` veröffentlicht sie als neues Release.
+
 ## Aufbau
 
 | | |
@@ -72,4 +74,5 @@ Ton gibt es nur unter Windows.
 | `Highscore`, `Ton` | Bestenliste, berechnete Töne |
 | `Game`, `Button`, `Darstellung` | Fenster, Menü und Zeichnen |
 
-Die fertige `Pacman.exe` enthält [Qt](https://www.qt.io) unter der LGPL v3.
+Die fertigen EXE-Dateien enthalten [Qt](https://www.qt.io) unter der LGPL v3 und weitere freie Bibliotheken. Die
+Lizenztexte liegen jedem Release als `Lizenzen.zip` bei.

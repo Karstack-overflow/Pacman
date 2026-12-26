@@ -81,8 +81,56 @@ jobs:
           path: ausgabe/Pacman.exe
           if-no-files-found: error
 
+      # Die EXE enthält Qt und andere freie Bibliotheken, deren Lizenztexte bei der Weitergabe dabei sein müssen
+      - name: Lizenztexte sammeln
+        if: matrix.architektur == 'ARM64'
+        shell: msys2 {0}
+        run: |
+          cp -rL "$MINGW_PREFIX/share/licenses" lizenzen
+          ls lizenzen lizenzen/qt6-static
+
+      - uses: actions/upload-artifact@v5
+        if: matrix.architektur == 'ARM64'
+        with:
+          name: Lizenzen
+          path: lizenzen
+          if-no-files-found: error
+
       - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: Bilder-${{ matrix.architektur }}
           path: bilder
+
+  # Ein Tag wie v1.0.0 veröffentlicht die gerade getesteten EXE-Dateien
+  release:
+    needs: exe
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mv Pacman-Windows-ARM64/Pacman.exe Pacman-ARM64.exe
+          mv Pacman-Windows-x64/Pacman.exe Pacman-x64.exe
+          (cd Lizenzen && zip -qr ../Lizenzen.zip .)
+          cat > text.md <<'ENDE'
+          Herunterladen und starten, eine Installation ist nicht nötig.
+
+          - **Pacman-ARM64.exe** für Windows auf ARM (Snapdragon, Surface Pro X, Windows-VM auf Apple-Rechnern)
+          - **Pacman-x64.exe** für Intel und AMD
+
+          Die Dateien sind nicht signiert, deshalb warnt Windows beim ersten Start: *Weitere Informationen* → *Trotzdem ausführen*.
+
+          Steuerung: Pfeiltasten, WASD oder Wischen, P für Pause, M für Ton, F11 für Vollbild.
+
+          Die EXE-Dateien enthalten [Qt](https://www.qt.io) unter der LGPL v3 und weitere freie Bibliotheken, gebaut aus den Paketen von [MSYS2](https://packages.msys2.org/base/mingw-w64-qt6-static). Die Lizenztexte stehen in `Lizenzen.zip`.
+          ENDE
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Pacman ${GITHUB_REF_NAME#v}" --notes-file text.md \
+            Pacman-ARM64.exe Pacman-x64.exe Lizenzen.zip
