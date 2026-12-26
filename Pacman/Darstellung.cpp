@@ -51,37 +51,47 @@ QRectF WaendeItem::boundingRect() const
 void WaendeItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*)
 {
     const Spielfeld& s = m_spiel.spielfeld();
+    const auto wand = [&s](QPoint p) { return s.enthaelt(p) && s.istWand(p); };
+    constexpr QPoint rechts(1, 0);
+    constexpr QPoint unten(0, 1);
+
+    // Benachbarte Wände werden zu möglichst langen Linien verbunden, dicke Blöcke zusätzlich gefüllt
     QPainterPath linien;
+    QPainterPath flaechen;
+    const auto linieAb = [&](QPoint anfang, QPoint schritt) {
+        if (wand(anfang - schritt))
+            return;
+        QPoint ende = anfang;
+        while (wand(ende + schritt))
+            ende += schritt;
+        if (ende != anfang) {
+            linien.moveTo(anfang);
+            linien.lineTo(ende);
+        }
+    };
     for (int y = 0; y < s.hoehe(); ++y) {
         for (int x = 0; x < s.breite(); ++x) {
             const QPoint p(x, y);
-            if (!s.istWand(p))
+            if (!wand(p))
                 continue;
-            const QPoint rechts = p + QPoint(1, 0);
-            const QPoint unten = p + QPoint(0, 1);
-            const bool wandRechts = s.enthaelt(rechts) && s.istWand(rechts);
-            const bool wandUnten = s.enthaelt(unten) && s.istWand(unten);
-
-            // Kurzes Stück, damit auch ein einzelner Wandblock sichtbar ist
-            linien.moveTo(QPointF(p) - QPointF(0.01, 0));
-            linien.lineTo(QPointF(p) + QPointF(0.01, 0));
-            if (wandRechts) {
+            linieAb(p, rechts);
+            linieAb(p, unten);
+            if (wand(p + rechts) && wand(p + unten) && wand(p + rechts + unten))
+                flaechen.addRect(QRectF(x, y, 1, 1));
+            if (!wand(p - rechts) && !wand(p + rechts) && !wand(p - unten) && !wand(p + unten)) {
+                // Einzelner Block: ein winziges Stück, das erst durch den breiten Stift sichtbar wird
                 linien.moveTo(p);
-                linien.lineTo(rechts);
-            }
-            if (wandUnten) {
-                linien.moveTo(p);
-                linien.lineTo(unten);
+                linien.lineTo(QPointF(p) + QPointF(0.01, 0));
             }
         }
     }
 
     // Erst breit in Blau, dann schmaler in dunkel: übrig bleibt ein leuchtender Rand
-    painter->setBrush(Qt::NoBrush);
-    painter->setPen(QPen(farben::wand, 0.62, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    painter->drawPath(linien);
-    painter->setPen(QPen(QColor(16, 20, 70), 0.46, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    painter->drawPath(linien);
+    const QColor innen(16, 20, 70);
+    painter->strokePath(linien, QPen(farben::wand, 0.62, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    painter->strokePath(linien, QPen(innen, 0.46, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    painter->strokePath(flaechen, QPen(innen, 0.1));
+    painter->fillPath(flaechen, innen);
 }
 
 // --- Punkte und Frucht ---
