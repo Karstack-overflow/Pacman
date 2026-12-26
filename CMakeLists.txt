@@ -13,6 +13,10 @@ option(PACMAN_STATISCH "Alles in eine einzige EXE einbauen (MinGW mit statischem
 if(PACMAN_STATISCH)
     set(CMAKE_FIND_LIBRARY_SUFFIXES .a)     # sonst werden die Importbibliotheken der DLLs gefunden
     add_link_options(-static -s)
+    # Was die statischen Bibliotheken von Qt ihrerseits brauchen
+    string(APPEND CMAKE_CXX_STANDARD_LIBRARIES
+        " -lharfbuzz -lgraphite2 -lglib-2.0 -lintl -liconv -lpcre2-8 -lbrotlidec -lbrotlicommon -lbz2 -lz"
+        " -lcrypt32 -lbcrypt -lws2_32 -lrpcrt4 -lusp10 -ldwrite -lole32 -lshlwapi")
 endif()
 
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets)
