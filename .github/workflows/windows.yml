@@ -1,0 +1,70 @@
+name: Windows
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exe:
+    name: ${{ matrix.architektur }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { architektur: ARM64, runner: windows-11-arm, msystem: CLANGARM64 }
+          - { architektur: x64, runner: windows-latest, msystem: CLANG64 }
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.msystem }}
+          update: true
+          pacboy: cc:p cmake:p ninja:p qt6-static:p
+
+      # Qt und Laufzeit werden fest eingebaut, dadurch ist Pacman.exe eine einzelne Datei ohne DLLs
+      - name: Bauen
+        shell: msys2 {0}
+        run: |
+          "$MINGW_PREFIX/qt6-static/bin/qt-cmake" -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXE_LINKER_FLAGS="-static -s"
+          cmake --build build
+
+      - name: Testen
+        shell: msys2 {0}
+        run: |
+          mkdir -p bilder
+          PACMAN_BILDER="$(cygpath -m "$PWD/bilder")" ctest --test-dir build --output-on-failure -j 2
+
+      - name: EXE ohne Entwicklungsumgebung starten
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory ausgabe | Out-Null
+          Copy-Item build/Pacman.exe ausgabe/
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          $spiel = Start-Process ausgabe/Pacman.exe -PassThru
+          Start-Sleep 8
+          $spiel.Refresh()
+          if ($spiel.HasExited) { throw "Pacman.exe hat sich beendet, Code $($spiel.ExitCode)" }
+          "Fenster: '$($spiel.MainWindowTitle)', Größe der EXE: $([math]::Round((Get-Item ausgabe/Pacman.exe).Length / 1MB, 1)) MB"
+          if ($spiel.MainWindowTitle -ne 'Pacman') { throw 'Das Fenster ist nicht erschienen' }
+          Stop-Process $spiel
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: Pacman-Windows-${{ matrix.architektur }}
+          path: ausgabe/Pacman.exe
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: Bilder-${{ matrix.architektur }}
+          path: bilder

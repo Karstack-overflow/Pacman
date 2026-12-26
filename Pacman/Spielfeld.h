@@ -1,39 +1,62 @@
 #pragma once
-// Standard Header
-#include <iostream>
-#include <fstream>
-#include <string>
-#include <sstream>
-// Eigene Header
-#include "GameSurface.h"
-#include "Game.h"
-#include "Wand.h"
-#include "G_mP.h"
 
-class Spielfeld{
+#include "Richtung.h"
 
+#include <QList>
+#include <QString>
+
+#include <optional>
+
+// Das Labyrinth. Es wird aus einer Textdatei gelesen: eine Zeile pro Reihe, die Felder durch Kommas getrennt.
+// Die Gr√∂√üe ergibt sich aus der Datei, im Code muss daf√ºr nichts angepasst werden.
+class Spielfeld {
 public:
+    // Die Zahlen sind die Werte in der Textdatei
+    enum class Feld {
+        GehwegMitPunkt = 1,
+        GehwegOhnePunkt = 2,
+        GehwegMitFrucht = 3,        // hier erscheint die Frucht
+        GehwegMitGeisterpunkt = 4,  // danach kann Pacman Geister fressen
+        Wand = 5,
+        Teleporter = 6,             // offener Rand, f√ºhrt zur gegen√ºberliegenden Seite
+        PacmanStart = 7,
+        GeisterStart = 8,
+    };
 
-	/*Um das Spielfeld zu vergrˆﬂern muss das Array, int n und die Einlese Funktion ver‰ndert werden, sowie die Textdatei im qrc Ordner !!!!
-	  state 1 = Gehweg mit Punkt
-	  state 2 = Gehweg ohne Punkt
-	  state 3 = Gehweh mit Frucht
-	  state 4 = Gehweg mit GeisterPunkt
-	  state 5 = Wand
-	  state 6 = Teleporter
-	*/
+    // Liefern bei einem Fehler nichts zur√ºck und beschreiben ihn in "fehler"
+    static std::optional<Spielfeld> ausDatei(const QString& pfad, QString* fehler = nullptr);
+    static std::optional<Spielfeld> ausText(const QString& text, QString* fehler = nullptr);
 
-	Spielfeld();
+    int breite() const { return m_breite; }
+    int hoehe() const { return m_hoehe; }
+    QPoint pacmanStart() const { return m_pacmanStart; }
+    const QList<QPoint>& geisterStarts() const { return m_geisterStarts; }
+    std::optional<QPoint> fruchtFeld() const { return m_fruchtFeld; }
 
-	void Spielfeld::placeGamesurface();
-	GameSurface* surface;
-	Wand* wand;
-	G_mP* g_mP;
-	int n = 15;			// Spielfledgrˆﬂe 5x5
-	int i = 0;			// Zeilenz‰hler
-	int j = 0;			// Spaltenz‰hler
-	int xPos = 50;		// x Position wo der 1. Spielfeldstein gesetzt wird
-	int yPos = 50;		// y Position wo der 1. Spielfeldstein gesetzt wird
-	int board[15][15];	// Array muss auf Spielfeldgrˆﬂe Angepasst werden [Zeilen] [Spalten]
-	
+    bool enthaelt(QPoint p) const;
+    Feld feld(QPoint p) const;
+    bool istWand(QPoint p) const;
+
+    // Das Feld, auf dem man von p aus in dieser Richtung landet; nichts, wenn dort eine Wand ist
+    std::optional<QPoint> nachbar(QPoint p, Richtung richtung) const;
+
+    // Entfernt Punkt oder Geisterpunkt und liefert, was auf dem Feld lag
+    Feld essen(QPoint p);
+    int punkteUebrig() const { return m_punkteUebrig; }
+
+    // Schritte von jedem Feld bis zum Ziel (-1 = nicht erreichbar), abzurufen mit index()
+    QList<int> entfernungenZu(QPoint ziel) const;
+    int index(QPoint p) const { return p.y() * m_breite + p.x(); }
+
+private:
+    Spielfeld() = default;
+    QString pruefen() const;
+
+    int m_breite = 0;
+    int m_hoehe = 0;
+    int m_punkteUebrig = 0;
+    QList<Feld> m_felder;
+    QPoint m_pacmanStart { -1, -1 };
+    QList<QPoint> m_geisterStarts;
+    std::optional<QPoint> m_fruchtFeld;
 };
