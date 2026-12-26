@@ -85,9 +85,7 @@ jobs:
       - name: Lizenztexte sammeln
         if: matrix.architektur == 'ARM64'
         shell: msys2 {0}
-        run: |
-          cp -rL "$MINGW_PREFIX/share/licenses" lizenzen
-          ls lizenzen lizenzen/qt6-static
+        run: cp -rL "$MINGW_PREFIX/share/licenses" lizenzen
 
       - uses: actions/upload-artifact@v5
         if: matrix.architektur == 'ARM64'
@@ -115,6 +113,8 @@ jobs:
         run: |
           mv Pacman-Windows-ARM64/Pacman.exe Pacman-ARM64.exe
           mv Pacman-Windows-x64/Pacman.exe Pacman-x64.exe
+          mkdir Lizenzen/qt6      # fehlt im Paket von MSYS2
+          cp -L /usr/share/common-licenses/{LGPL-3,GPL-3} Lizenzen/qt6/
           (cd Lizenzen && zip -qr ../Lizenzen.zip .)
           cat > text.md <<'ENDE'
           Herunterladen und starten, eine Installation ist nicht nötig.
