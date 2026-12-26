@@ -27,15 +27,16 @@ jobs:
         with:
           msystem: ${{ matrix.msystem }}
           update: true
-          pacboy: cc:p cmake:p ninja:p qt6-static:p
+          pacboy: >-
+            cc:p cmake:p ninja:p qt6-static:p
+            double-conversion:p freetype:p glib2:p graphite2:p harfbuzz:p libjpeg-turbo:p libpng:p md4c:p
 
       # Qt und Laufzeit werden fest eingebaut, dadurch ist Pacman.exe eine einzelne Datei ohne DLLs
       - name: Bauen
         shell: msys2 {0}
         run: |
-          pacman -Ql ${MINGW_PACKAGE_PREFIX}-qt6-static | grep -E 'Qt6Config.cmake|qt-cmake|/moc|libQt6Widgets'
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_PREFIX_PATH="$MINGW_PREFIX/qt6-static" -DCMAKE_EXE_LINKER_FLAGS="-static -s"
+            -DPACMAN_STATISCH=ON -DCMAKE_PREFIX_PATH="$MINGW_PREFIX/qt6-static"
           cmake --build build
 
       - name: Testen

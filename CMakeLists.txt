@@ -9,6 +9,12 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
+option(PACMAN_STATISCH "Alles in eine einzige EXE einbauen (MinGW mit statischem Qt)" OFF)
+if(PACMAN_STATISCH)
+    set(CMAKE_FIND_LIBRARY_SUFFIXES .a)     # sonst werden die Importbibliotheken der DLLs gefunden
+    add_link_options(-static -s)
+endif()
+
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets)
 qt_standard_project_setup()
 
