@@ -33,8 +33,9 @@ jobs:
       - name: Bauen
         shell: msys2 {0}
         run: |
-          "$MINGW_PREFIX/qt6-static/bin/qt-cmake" -S . -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXE_LINKER_FLAGS="-static -s"
+          pacman -Ql ${MINGW_PACKAGE_PREFIX}-qt6-static | grep -E 'Qt6Config.cmake|qt-cmake|/moc|libQt6Widgets'
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$MINGW_PREFIX/qt6-static" -DCMAKE_EXE_LINKER_FLAGS="-static -s"
           cmake --build build
 
       - name: Testen
